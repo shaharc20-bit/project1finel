@@ -52,18 +52,30 @@ pipeline {
         }
 
         stage('Scan Image') {
-            steps { script { securityScan.trivyImage("${env.IMAGE_NAME}:${env.TAG}") } }
+            steps {
+                script {
+                    securityScan.trivyImage("${env.IMAGE_NAME}:${env.TAG}")      // report HIGH and CRITICAL
+                    securityScan.trivyImageGate("${env.IMAGE_NAME}:${env.TAG}")  // CRITICAL fails the build
+                }
+            }
         }
 
         stage('Push to Docker Hub') {
             steps { script { imageBuild.push(env.IMAGE_NAME, env.TAG) } }
         }
 
+        stage('Helm template') {
+            steps {
+                sh 'helm template flask-app helm/flask-app -f helm/flask-app/values-dev.yaml --set image.tag=$TAG > flask-aws-monitor.yaml'
+            }
+        }
+
         stage('Update GitOps (dev)') {
             steps {
                 script {
                     gitopsUpdate(repo: 'github.com/shaharc20-bit/project1-gitops.git',
-                                 file: 'flask-aws-monitor/dev/values.yaml', tag: env.TAG)
+                                 source: 'flask-aws-monitor.yaml',
+                                 file: 'systems/devops/dev/flask-aws-monitor.yaml', tag: env.TAG)
                 }
             }
         }

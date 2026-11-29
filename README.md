@@ -8,15 +8,15 @@ Jenkins builds the image and hands the result to the **GitOps repo**, and Argo C
 | Repository | Holds |
 |---|---|
 | **project1finel** (this one) | app, Dockerfile, Jenkinsfile, Azure pipeline, Helm chart, k8s manifests, shared library |
-| [project1-gitops](https://github.com/shaharc20-bit/project1-gitops) | what Argo CD deploys: dev/qa/prd values, ApplicationSets, bonus apps |
+| [project1-gitops](https://github.com/shaharc20-bit/project1-gitops) | what Argo CD deploys: rendered manifests `systems/<department>/<env>/`, one ApplicationSet (Git files generator), bonus apps |
 | [project1-terraform](https://github.com/shaharc20-bit/project1-terraform) | AWS infrastructure: VPC, EC2, Docker, k3s, Jenkins, Argo CD, and the exam "builder" |
 
 ## Structure
 
 ```
 app/                    Flask AWS Monitor (app.py, fixed), Dockerfile, tests, docker-compose.yml  (+ prOne app: one.py)
-helm/flask-app/         Helm chart: Deployment, Service, optional Ingress, AWS keys from aws-values.yaml (git-ignored)
-Jenkinsfile             CI pipeline: parallel lint + security scan, build, push, helm template, push to the GitOps repo
+helm/flask-app/         Helm chart: Deployment, Service, ConfigMap, optional Ingress, values-dev/qa/prd.yaml, AWS keys from aws-values.yaml (git-ignored)
+Jenkinsfile             CI pipeline: parallel lint + security scan, build, trivy gate, push, helm template, push the manifest to the GitOps repo
 azure-pipelines.yml     Azure DevOps pipeline with the same stages (bonus)
 k8s/                    plain Kubernetes manifests (Section 7)
 shared-library/         Jenkins shared library (vars/), optional
@@ -29,8 +29,8 @@ Every folder has its own `README.md`: what is implemented, what is missing, how 
 
 ```
 git push (merge to main)
-  -> Jenkins: parallel lint + scan -> docker build -> docker push -> helm template
-  -> git push to project1-gitops
+  -> Jenkins: parallel lint + scan -> docker build -> trivy gate -> docker push -> helm template
+  -> git push of systems/devops/dev/flask-aws-monitor.yaml to project1-gitops
   -> Argo CD (auto sync) -> k3s
 ```
 
@@ -41,12 +41,17 @@ git push (merge to main)
 | Checkout | Image tag = short commit id of this repo |
 | Parallel Checks | flake8, hadolint, shellcheck, helm lint, bandit, trivy fs, pytest - at the same time |
 | Build image | `docker build -t shaharc20/flask-aws-monitor:<tag> app` |
-| Scan image | trivy |
+| Scan image (trivy) | report of HIGH + CRITICAL (exit 0), then a **gate**: a CRITICAL finding with a fix fails the build (`--exit-code 1`) and nothing is pushed |
 | Push to Docker Hub | `docker push` with the `dockerhub` credential |
-| Helm template | `helm lint`, `helm template --set image.tag=<tag>` |
-| Push to GitOps repo | all-in-one yaml, copy of the chart, new image tag for `dev` |
+| Helm template | `helm lint`, `helm template -f values-dev.yaml --set image.tag=<tag>` -> `flask-aws-monitor.yaml` |
+| Push to GitOps repo | copies the manifest to `systems/devops/dev/flask-aws-monitor.yaml`, commits, pushes (3 attempts with a flag: the stage **fails** if every push is rejected) |
+| post | `docker logout`; optional Slack message (below) |
 
 `MOCK_CHECKS=true` prints `MOCK: ...` instead of running the lint and scan tools (the exam allows mocks).
+
+**Slack (optional, no plugin):** set the environment variable `SLACK_WEBHOOK_URL` in Jenkins (Manage Jenkins -> System -> Global properties -> Environment variables). The pipeline then posts SUCCESS / FAILED with `curl`. Not set = no message and the build is not affected. Mock: not tested against a real Slack workspace.
+
+The department name (`devops`) and the app name are the variables `DEPARTMENT` and `APP_NAME` at the top of the Jenkinsfile.
 
 ## App
 
