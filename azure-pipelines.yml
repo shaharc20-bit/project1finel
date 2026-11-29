@@ -1,14 +1,3 @@
-# Azure DevOps pipeline - replicates Jenkinsfile: Lint + Security scan (parallel jobs) -> Build -> Push.
-#
-# Setup in Azure DevOps:
-#   1. Pipelines -> New pipeline -> GitHub -> this repo -> "Existing Azure Pipelines YAML file" -> /azure-pipelines.yml
-#   2. Pipelines -> Library -> variable group "dockerhub" with:
-#        DOCKERHUB_USERNAME            (plain)
-#        DOCKERHUB_TOKEN               (click the lock = secret, stored encrypted)
-#   3. Project settings -> Service connections -> Docker Registry -> Docker Hub, named "dockerhub-connection"
-#
-# MOCK: set the pipeline variable MOCK_CHECKS=true to print the lint/scan commands instead of running them.
-
 trigger:
   branches:
     include:
