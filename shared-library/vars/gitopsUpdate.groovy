@@ -8,8 +8,11 @@ def call(Map args) {
 
     withCredentials([usernamePassword(credentialsId: credentialsId, usernameVariable: 'GIT_USER', passwordVariable: 'GIT_TOKEN')]) {
         sh """
+            { echo '#!/bin/sh'; echo 'case "\$1" in Username*) echo "\$GIT_USER" ;; *) echo "\$GIT_TOKEN" ;; esac'; } > "\$WORKSPACE/git-askpass.sh"
+            chmod 700 "\$WORKSPACE/git-askpass.sh"
+            export GIT_ASKPASS="\$WORKSPACE/git-askpass.sh" GIT_TERMINAL_PROMPT=0
             rm -rf gitops-work
-            git clone --branch ${branch} https://\${GIT_USER}:\${GIT_TOKEN}@${repo} gitops-work
+            git clone --branch ${branch} https://${repo} gitops-work
             mkdir -p gitops-work/\$(dirname ${targetFile})
             cp ${source} gitops-work/${targetFile}
             cd gitops-work

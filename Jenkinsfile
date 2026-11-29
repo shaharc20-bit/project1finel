@@ -143,8 +143,12 @@ pipeline {
             steps {
                 withCredentials([usernamePassword(credentialsId: 'github', usernameVariable: 'GIT_USER', passwordVariable: 'GIT_TOKEN')]) {
                     sh '''
+                        { echo '#!/bin/sh'; echo 'case "$1" in Username*) echo "$GIT_USER" ;; *) echo "$GIT_TOKEN" ;; esac'; } > "$WORKSPACE/git-askpass.sh"
+                        chmod 700 "$WORKSPACE/git-askpass.sh"
+                        export GIT_ASKPASS="$WORKSPACE/git-askpass.sh" GIT_TERMINAL_PROMPT=0
+
                         rm -rf deploy-repo
-                        git clone "https://$GIT_USER:$GIT_TOKEN@$GITOPS_REPO" deploy-repo
+                        git clone "https://$GITOPS_REPO" deploy-repo
 
                         mkdir -p deploy-repo/systems/$DEPARTMENT/dev
                         cp $APP_NAME.yaml deploy-repo/systems/$DEPARTMENT/dev/$APP_NAME.yaml
@@ -181,7 +185,7 @@ pipeline {
     post {
         always {
             sh 'docker logout || true'
-            sh 'rm -rf deploy-repo'
+            sh 'rm -rf deploy-repo git-askpass.sh'
         }
         success {
             script { notifySlack('SUCCESS') }

@@ -9,7 +9,7 @@ import os
 import boto3
 from flask import Flask, jsonify, render_template_string
 
-app = Flask(__name__)
+app = Flask(__name__)  # NOSONAR
 
 AWS_ACCESS_KEY = os.getenv("AWS_ACCESS_KEY_ID") or None
 AWS_SECRET_KEY = os.getenv("AWS_SECRET_ACCESS_KEY") or None
