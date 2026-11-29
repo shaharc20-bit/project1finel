@@ -1,6 +1,3 @@
-// Same checks as the root Jenkinsfile, but the steps come from the Jenkins shared library (shared-library/vars).
-// Setup: Manage Jenkins -> System -> Global Pipeline Libraries
-//   Name: my-shared-library | Default version: main | Modern SCM -> Git -> this repo | Library Path: shared-library/
 @Library('my-shared-library') _
 
 pipeline {
