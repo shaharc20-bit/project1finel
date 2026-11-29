@@ -1,0 +1,14 @@
+# dev: 1 replica, small limits, NodePort 30501.
+replicaCount: 1
+
+service:
+  type: NodePort
+  nodePort: 30501
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 100m
+    memory: 128Mi
