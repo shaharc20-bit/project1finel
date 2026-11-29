@@ -135,16 +135,13 @@ pipeline {
                         rm -rf deploy-repo
                         git clone "https://$GIT_USER:$GIT_TOKEN@$GITOPS_REPO" deploy-repo
 
-                        # 1. all-in-one yaml made by helm template (Argo CD Application "flask-app")
                         mkdir -p deploy-repo/flask-app
                         cp flask-app.yaml deploy-repo/flask-app/flask-app.yaml
 
-                        # 2. the chart lives in this repo (helm/); the GitOps repo keeps a copy for the ApplicationSets
                         rm -rf deploy-repo/charts/flask-app
                         mkdir -p deploy-repo/charts
                         cp -r helm/flask-app deploy-repo/charts/flask-app
-
-                        # 3. dev environment follows the new image; qa/prd are promoted by hand (pull request)
+                        
                         sed -i 's|^  tag: .*|  tag: "'"$TAG"'"|' deploy-repo/flask-aws-monitor/dev/values.yaml
 
                         cd deploy-repo
