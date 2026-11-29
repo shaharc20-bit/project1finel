@@ -1,5 +1,3 @@
-// Lint helpers. The tools run in throw-away containers that share the Jenkins workspace
-// (--volumes-from jenkins: Jenkins itself runs in the container named "jenkins").
 def flake8(String appDir) {
     sh "docker run --rm --volumes-from jenkins -w \$WORKSPACE/${appDir} python:3.12-slim sh -c 'pip install -q --no-cache-dir flake8 && flake8 .'"
 }
