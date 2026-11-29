@@ -1,14 +1,15 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <title>prOne App</title>
     <style>
-        body { background: #1e1e2f; color: white; font-family: Arial; text-align: center; }
+        body { background: #1e1e2f; color: white; font-family: Arial, sans-serif; text-align: center; }
         h1 { color: #4fc3f7; margin-top: 50px; }
         .time { font-size: 22px; color: #aaa; }
         .boxes { display: flex; justify-content: center; gap: 30px; margin-top: 50px; }
         .box { background: #2d2d44; width: 200px; padding: 30px; border-radius: 15px;
                text-decoration: none; color: white; font-size: 20px; }
+        button.box { border: none; font-family: inherit; cursor: pointer; }
         .box:hover { background: #4fc3f7; color: #1e1e2f; }
         .side {
     position: fixed;
@@ -45,7 +46,7 @@
     </div>
     <div class="boxes">
         <a class="box" href="/network">🌐<br>Network Info</a>
-                <div class="box" id="speed" onclick="runSpeed()" style="cursor:pointer">🚀<br>Speed Test<br>לחץ לבדיקה</div>
+                <button type="button" class="box" id="speed" onclick="runSpeed()">🚀<br>Speed Test<br>לחץ לבדיקה</button>
         <a class="box" href="/about">ℹ️<br>About</a>
     </div>
     <div class="side">

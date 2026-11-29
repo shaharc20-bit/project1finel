@@ -81,7 +81,7 @@ pipeline {
     post {
         always {
             script { imageBuild.cleanup(env.IMAGE_NAME, env.TAG) }
-            sh 'rm -rf gitops-work'
+            sh 'rm -rf gitops-work git-askpass.sh'
         }
     }
 }

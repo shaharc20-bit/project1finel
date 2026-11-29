@@ -69,6 +69,10 @@ AWS_REGION=us-east-1 python app.py # http://localhost:5001  (AWS keys from the e
 
 - AWS keys and tokens are never in git: environment variables, `aws-values.yaml` (git-ignored), Jenkins credentials (`dockerhub`, `github`).
 - Image: multi-stage, non-root user (`10001`), `HEALTHCHECK`, no debug mode, resource limits in the chart.
+- Jenkins talks to the GitOps repo through `GIT_ASKPASS`: the token is never part of the clone URL, so it is not in `.git/config` or in the build log.
+- Pods do not mount the service account token (`automountServiceAccountToken: false`) and have CPU, memory and ephemeral-storage requests and limits.
+- Dependencies are pinned (`==`) and installed with `--only-binary=:all:`.
+- SonarQube: `app = Flask(__name__)  # NOSONAR` marks the CSRF rule as a false positive (the app only reads data with GET, there are no forms).
 
 ## Exam sections -> where to find them
 
