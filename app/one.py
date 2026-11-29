@@ -10,7 +10,6 @@ from flask import Flask, jsonify, render_template
 
 app = Flask(__name__)
 
-# Windows (my PC) uses speedtest.exe, Linux (Docker / K8s) uses speedtest
 SPEEDTEST = "speedtest.exe" if os.name == "nt" else "speedtest"
 
 

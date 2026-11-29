@@ -1,7 +1,3 @@
-// Copy a rendered manifest (helm template output) into the GitOps repo and push it. Argo CD deploys from there.
-// gitopsUpdate(repo: 'github.com/shaharc20-bit/project1-gitops.git',
-//              source: 'flask-aws-monitor.yaml',
-//              file: 'systems/devops/dev/flask-aws-monitor.yaml', tag: 'abc1234')
 def call(Map args) {
     String repo = args.repo
     String branch = args.get('branch', 'main')

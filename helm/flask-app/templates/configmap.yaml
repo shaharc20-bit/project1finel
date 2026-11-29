@@ -5,7 +5,5 @@ metadata:
   labels:
     app: {{ .Release.Name }}
 data:
-  # The app reads PORT (app/app.py). It is the same value as the Service port and the containerPort,
-  # so changing service.port in values.yaml changes the port of the app too.
   PORT: {{ .Values.service.port | quote }}
   AWS_REGION: {{ .Values.awsRegion | quote }}

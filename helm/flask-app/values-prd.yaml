@@ -1,4 +1,3 @@
-# prd: 3 replicas, higher limits, ClusterIP behind an Ingress.
 replicaCount: 3
 
 service:
