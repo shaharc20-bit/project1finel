@@ -1,4 +1,3 @@
-// Security scan helpers (bandit for the Python code, trivy for files and for the image).
 def bandit(String appDir) {
     sh "docker run --rm --volumes-from jenkins -w \$WORKSPACE/${appDir} python:3.12-slim sh -c 'pip install -q --no-cache-dir bandit && bandit -r . -x ./tests -ll -s B104'"
 }
