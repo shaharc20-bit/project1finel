@@ -1,6 +1,3 @@
-// Same checks as the root Jenkinsfile, but the steps come from the Jenkins shared library (shared-library/vars).
-// Setup: Manage Jenkins -> System -> Global Pipeline Libraries
-//   Name: my-shared-library | Default version: main | Modern SCM -> Git -> this repo | Library Path: shared-library/
 @Library('my-shared-library') _
 
 pipeline {
@@ -54,8 +51,8 @@ pipeline {
         stage('Scan Image') {
             steps {
                 script {
-                    securityScan.trivyImage("${env.IMAGE_NAME}:${env.TAG}")      // report HIGH and CRITICAL
-                    securityScan.trivyImageGate("${env.IMAGE_NAME}:${env.TAG}")  // CRITICAL fails the build
+                    securityScan.trivyImage("${env.IMAGE_NAME}:${env.TAG}")
+                    securityScan.trivyImageGate("${env.IMAGE_NAME}:${env.TAG}")
                 }
             }
         }
@@ -66,7 +63,7 @@ pipeline {
 
         stage('Helm template') {
             steps {
-                sh 'helm template flask-app helm/flask-app -f helm/flask-app/values-dev.yaml --set image.tag=$TAG > flask-aws-monitor.yaml'
+                sh 'helm template flask-app helm/flask-app -f helm/flask-app/values-dev.yaml --set image.tag=$TAG | sed "/^# Source:/d" > flask-aws-monitor.yaml'
             }
         }
 

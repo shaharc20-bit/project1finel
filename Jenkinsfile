@@ -1,11 +1,3 @@
-// Pipeline: checkout -> PARALLEL lint + security scan -> docker build -> trivy gate -> push to Docker Hub
-//           -> helm template -> push the rendered manifest to the GitOps repo (project1-gitops); Argo CD deploys from there.
-// MOCK_CHECKS=true prints "MOCK: ..." instead of running the lint/scan tools (allowed by the exam).
-// The tools run in throw-away containers; --volumes-from jenkins gives them the Jenkins workspace
-// (Jenkins runs in the container named "jenkins" and uses the host docker socket).
-// Slack (optional, no plugin needed): set the environment variable SLACK_WEBHOOK_URL in Jenkins
-// (Manage Jenkins -> System -> Global properties -> Environment variables). Not set = no message.
-
 def check(String name, String cmd) {
     if (params.MOCK_CHECKS) {
         echo "MOCK: ${name}"
@@ -14,7 +6,6 @@ def check(String name, String cmd) {
     }
 }
 
-// Slack message with curl (the Slack plugin is not installed). It never fails the build.
 def notifySlack(String status) {
     if (!env.SLACK_WEBHOOK_URL) {
         echo 'Slack: SLACK_WEBHOOK_URL is not set, no message sent'
@@ -36,7 +27,6 @@ pipeline {
         RUN = 'docker run --rm --volumes-from jenkins'
         IMAGE = 'shaharc20/flask-aws-monitor'
         GITOPS_REPO = 'github.com/shaharc20-bit/project1-gitops.git'
-        // The rendered manifest is written to systems/<DEPARTMENT>/<env>/<APP_NAME>.yaml in the GitOps repo
         DEPARTMENT = 'devops'
         APP_NAME = 'flask-aws-monitor'
     }
@@ -46,7 +36,6 @@ pipeline {
             steps {
                 checkout scm
                 script {
-                    // Image tag = short commit id of this (code) repo
                     env.TAG = sh(returnStdout: true, script: 'git rev-parse --short HEAD').trim()
                 }
                 echo "Image tag: ${env.TAG}"
@@ -93,7 +82,6 @@ pipeline {
                 stage('Security: bandit (Python)') {
                     steps {
                         script {
-                            // B104 = bind to 0.0.0.0, which is required inside a container
                             check('bandit app', '$RUN -w $WORKSPACE/app python:3.12-slim sh -c "pip install -q --no-cache-dir bandit && bandit -r . -x ./tests -ll -s B104"')
                         }
                     }
@@ -124,9 +112,7 @@ pipeline {
         stage('Scan image (trivy)') {
             steps {
                 script {
-                    // 1. report: every HIGH and CRITICAL finding is printed (does not fail the build)
                     check('trivy image report (HIGH,CRITICAL)', 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache aquasec/trivy:latest image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 $IMAGE:$TAG')
-                    // 2. gate: a CRITICAL vulnerability that has a fix FAILS the build (exit code 1), the image is not pushed
                     check('trivy image gate (CRITICAL, exit-code 1)', 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache aquasec/trivy:latest image --severity CRITICAL --ignore-unfixed --exit-code 1 $IMAGE:$TAG')
                 }
             }
@@ -145,10 +131,9 @@ pipeline {
 
         stage('Helm template') {
             steps {
-                // helm template renders the chart with the dev values and the new image tag into one yaml file
                 sh '''
                     helm lint helm/flask-app
-                    helm template flask-app helm/flask-app -f helm/flask-app/values-dev.yaml --set image.tag=$TAG > $APP_NAME.yaml
+                    helm template flask-app helm/flask-app -f helm/flask-app/values-dev.yaml --set image.tag=$TAG | sed '/^# Source:/d' > $APP_NAME.yaml
                     cat $APP_NAME.yaml
                 '''
             }
@@ -161,7 +146,6 @@ pipeline {
                         rm -rf deploy-repo
                         git clone "https://$GIT_USER:$GIT_TOKEN@$GITOPS_REPO" deploy-repo
 
-                        # The dev environment follows every build. qa and prd are promoted by hand (pull request).
                         mkdir -p deploy-repo/systems/$DEPARTMENT/dev
                         cp $APP_NAME.yaml deploy-repo/systems/$DEPARTMENT/dev/$APP_NAME.yaml
 
@@ -175,7 +159,6 @@ pipeline {
                         fi
                         git commit -m "Deploy $IMAGE:$TAG"
 
-                        # up to 3 push attempts; the flag makes the stage FAIL when every attempt was rejected
                         pushed=false
                         for attempt in 1 2 3; do
                             if git push origin HEAD:main; then

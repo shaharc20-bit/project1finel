@@ -1,4 +1,3 @@
-# dev: 1 replica, small limits, NodePort 30501.
 replicaCount: 1
 
 service:

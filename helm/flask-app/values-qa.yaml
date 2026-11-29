@@ -1,4 +1,3 @@
-# qa: 2 replicas, NodePort 30502.
 replicaCount: 2
 
 service:
