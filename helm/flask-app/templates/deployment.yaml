@@ -19,13 +19,12 @@ spec:
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           ports:
             - containerPort: {{ .Values.service.port }}
-          env:
-            - name: AWS_REGION
-              value: {{ .Values.awsRegion | quote }}
-          {{- if or .Values.aws.existingSecret .Values.aws.accessKeyId }}
           envFrom:
+            - configMapRef:
+                name: {{ .Release.Name }}-config
+            {{- if or .Values.aws.existingSecret .Values.aws.accessKeyId }}
             - secretRef:
                 name: {{ .Values.aws.existingSecret | default (printf "%s-aws" .Release.Name) }}
-          {{- end }}
+            {{- end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
