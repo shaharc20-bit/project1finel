@@ -1,9 +1,3 @@
-// Pipeline: checkout -> PARALLEL lint + security scan -> docker build -> push to Docker Hub
-//           -> helm template -> push to the GitOps repo (project1-gitops); Argo CD deploys from there.
-// MOCK_CHECKS=true prints "MOCK: ..." instead of running the lint/scan tools (allowed by the exam).
-// The tools run in throw-away containers; --volumes-from jenkins gives them the Jenkins workspace
-// (Jenkins runs in the container named "jenkins" and uses the host docker socket).
-
 def check(String name, String cmd) {
     if (params.MOCK_CHECKS) {
         echo "MOCK: ${name}"
