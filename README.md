@@ -44,11 +44,9 @@ git push (merge to main)
 | Push to Docker Hub | `docker push` with the `dockerhub` credential |
 | Helm template | `helm lint`, `helm template -f values-dev.yaml --set image.tag=<tag>` -> `flask-aws-monitor.yaml` |
 | Push to GitOps repo | copies the manifest to `systems/devops/dev/flask-aws-monitor.yaml`, commits, pushes (3 attempts with a flag: the stage **fails** if every push is rejected) |
-| post | `docker logout`; optional Slack message (below) |
+| post | `docker logout`, remove the temporary files |
 
 `MOCK_CHECKS=true` prints `MOCK: ...` instead of running the lint and scan tools (the exam allows mocks).
-
-**Slack (optional, no plugin):** set the environment variable `SLACK_WEBHOOK_URL` in Jenkins (Manage Jenkins -> System -> Global properties -> Environment variables). The pipeline then posts SUCCESS / FAILED with `curl`. Not set = no message and the build is not affected. Mock: not tested against a real Slack workspace.
 
 The department name (`devops`) and the app name are the variables `DEPARTMENT` and `APP_NAME` at the top of the Jenkinsfile.
 

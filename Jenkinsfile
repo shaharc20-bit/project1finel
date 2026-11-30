@@ -6,16 +6,6 @@ def check(String name, String cmd) {
     }
 }
 
-def notifySlack(String status) {
-    if (!env.SLACK_WEBHOOK_URL) {
-        echo 'Slack: SLACK_WEBHOOK_URL is not set, no message sent'
-        return
-    }
-    withEnv(["SLACK_TEXT=${status}: ${env.JOB_NAME} #${env.BUILD_NUMBER} (image tag ${env.TAG ?: 'n/a'}) ${env.BUILD_URL}"]) {
-        sh '''curl -sS -X POST -H 'Content-type: application/json' --data "{\\"text\\": \\"$SLACK_TEXT\\"}" "$SLACK_WEBHOOK_URL" || echo "Slack message failed"'''
-    }
-}
-
 pipeline {
     agent any
 
@@ -181,12 +171,6 @@ pipeline {
         always {
             sh 'docker logout || true'
             sh 'rm -rf deploy-repo git-askpass.sh'
-        }
-        success {
-            script { notifySlack('SUCCESS') }
-        }
-        failure {
-            script { notifySlack('FAILED') }
         }
     }
 }
