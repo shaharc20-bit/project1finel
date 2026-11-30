@@ -2,7 +2,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .venv/
-flask-app/aws-values.yaml
+chart/aws-values.yaml
 rendered/
 .DS_Store
 

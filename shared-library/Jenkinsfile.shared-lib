@@ -30,7 +30,7 @@ pipeline {
                     steps { script { codeQuality.shellcheck('.') } }
                 }
                 stage('helm lint') {
-                    steps { script { codeQuality.helmLint('flask-app') } }
+                    steps { script { codeQuality.helmLint('chart') } }
                 }
                 stage('bandit') {
                     steps { script { securityScan.bandit(env.APP_DIR) } }
@@ -60,7 +60,7 @@ pipeline {
 
         stage('Helm template') {
             steps {
-                sh 'helm template flask-app flask-app -f flask-app/values-dev.yaml --set image.tag=$TAG | sed "/^# Source:/d" > flask-aws-monitor.yaml'
+                sh 'helm template flask-aws-monitor-dev ./chart -f chart/values-dev.yaml --set image.tag=$TAG | sed "/^# Source:/d" > flask-aws-monitor.yaml'
             }
         }
 
