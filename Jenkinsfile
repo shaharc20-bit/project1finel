@@ -17,6 +17,8 @@ pipeline {
         RUN = 'docker run --rm --volumes-from jenkins'
         IMAGE = 'shaharc20/flask-aws-monitor'
         GITOPS_REPO = 'github.com/shaharc20-bit/project1-gitops.git'
+        DEPARTMENT = 'devops'
+        APP_NAME = 'flask-aws-monitor'
     }
 
     stages {
@@ -24,7 +26,6 @@ pipeline {
             steps {
                 checkout scm
                 script {
-                    // Image tag = short commit id of this (code) repo
                     env.TAG = sh(returnStdout: true, script: 'git rev-parse --short HEAD').trim()
                 }
                 echo "Image tag: ${env.TAG}"
@@ -64,14 +65,13 @@ pipeline {
                 stage('Lint: helm') {
                     steps {
                         script {
-                            check('helm lint', '$RUN -w $WORKSPACE alpine/helm:3.16.2 lint helm/flask-app')
+                            check('helm lint', '$RUN -w $WORKSPACE alpine/helm:3.16.2 lint chart')
                         }
                     }
                 }
                 stage('Security: bandit (Python)') {
                     steps {
                         script {
-                            // B104 = bind to 0.0.0.0, which is required inside a container
                             check('bandit app', '$RUN -w $WORKSPACE/app python:3.12-slim sh -c "pip install -q --no-cache-dir bandit && bandit -r . -x ./tests -ll -s B104"')
                         }
                     }
@@ -93,16 +93,12 @@ pipeline {
             }
         }
 
-        stage('Build image') {
+        stage('Build and scan image') {
             steps {
                 sh 'docker build -t $IMAGE:$TAG app'
-            }
-        }
-
-        stage('Scan image (trivy)') {
-            steps {
                 script {
-                    check('trivy image', 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache aquasec/trivy:latest image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 $IMAGE:$TAG')
+                    check('trivy image report (HIGH,CRITICAL)', 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache aquasec/trivy:latest image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 $IMAGE:$TAG')
+                    check('trivy image gate (CRITICAL, exit-code 1)', 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache aquasec/trivy:latest image --severity CRITICAL --ignore-unfixed --exit-code 1 $IMAGE:$TAG')
                 }
             }
         }
@@ -121,9 +117,9 @@ pipeline {
         stage('Helm template') {
             steps {
                 sh '''
-                    helm lint helm/flask-app
-                    helm template flask-app helm/flask-app --set image.tag=$TAG > flask-app.yaml
-                    cat flask-app.yaml
+                    helm lint chart
+                    helm template $APP_NAME ./chart -f chart/values-dev.yaml --set image.tag=$TAG | sed '/^# Source:/d' > $APP_NAME.yaml
+                    cat $APP_NAME.yaml
                 '''
             }
         }
@@ -132,17 +128,15 @@ pipeline {
             steps {
                 withCredentials([usernamePassword(credentialsId: 'github', usernameVariable: 'GIT_USER', passwordVariable: 'GIT_TOKEN')]) {
                     sh '''
+                        { echo '#!/bin/sh'; echo 'case "$1" in Username*) echo "$GIT_USER" ;; *) echo "$GIT_TOKEN" ;; esac'; } > "$WORKSPACE/git-askpass.sh"
+                        chmod 700 "$WORKSPACE/git-askpass.sh"
+                        export GIT_ASKPASS="$WORKSPACE/git-askpass.sh" GIT_TERMINAL_PROMPT=0
+
                         rm -rf deploy-repo
-                        git clone "https://$GIT_USER:$GIT_TOKEN@$GITOPS_REPO" deploy-repo
+                        git clone "https://$GITOPS_REPO" deploy-repo
 
-                        mkdir -p deploy-repo/flask-app
-                        cp flask-app.yaml deploy-repo/flask-app/flask-app.yaml
-
-                        rm -rf deploy-repo/charts/flask-app
-                        mkdir -p deploy-repo/charts
-                        cp -r helm/flask-app deploy-repo/charts/flask-app
-                        
-                        sed -i 's|^  tag: .*|  tag: "'"$TAG"'"|' deploy-repo/flask-aws-monitor/dev/values.yaml
+                        mkdir -p deploy-repo/systems/$DEPARTMENT/dev
+                        cp $APP_NAME.yaml deploy-repo/systems/$DEPARTMENT/dev/$APP_NAME.yaml
 
                         cd deploy-repo
                         git config user.name "jenkins"
@@ -153,11 +147,20 @@ pipeline {
                             exit 0
                         fi
                         git commit -m "Deploy $IMAGE:$TAG"
+
+                        pushed=false
                         for attempt in 1 2 3; do
-                            git push origin HEAD:main && break
+                            if git push origin HEAD:main; then
+                                pushed=true
+                                break
+                            fi
                             echo "push rejected (attempt $attempt), rebasing"
                             git pull --rebase origin main
                         done
+                        if [ "$pushed" != "true" ]; then
+                            echo "ERROR: push to the GitOps repo failed after 3 attempts"
+                            exit 1
+                        fi
                     '''
                 }
             }
@@ -167,7 +170,7 @@ pipeline {
     post {
         always {
             sh 'docker logout || true'
-            sh 'rm -rf deploy-repo'
+            sh 'rm -rf deploy-repo git-askpass.sh'
         }
     }
 }

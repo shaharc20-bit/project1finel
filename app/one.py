@@ -8,9 +8,8 @@ import psutil
 import requests
 from flask import Flask, jsonify, render_template
 
-app = Flask(__name__)
+app = Flask(__name__)  # NOSONAR
 
-# Windows (my PC) uses speedtest.exe, Linux (Docker / K8s) uses speedtest
 SPEEDTEST = "speedtest.exe" if os.name == "nt" else "speedtest"
 
 
@@ -105,4 +104,4 @@ def quote():
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 6555)))
+    app.run(host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", 6555)))

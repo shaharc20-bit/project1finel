@@ -2,11 +2,10 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .venv/
-code/helm/aws-values.yaml
+chart/aws-values.yaml
 rendered/
 .DS_Store
 
-# secrets / local files
 .env
 aws-values.yaml
 *.pem

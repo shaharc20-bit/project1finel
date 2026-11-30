@@ -30,7 +30,7 @@ pipeline {
                     steps { script { codeQuality.shellcheck('.') } }
                 }
                 stage('helm lint') {
-                    steps { script { codeQuality.helmLint('helm/flask-app') } }
+                    steps { script { codeQuality.helmLint('chart') } }
                 }
                 stage('bandit') {
                     steps { script { securityScan.bandit(env.APP_DIR) } }
@@ -44,23 +44,32 @@ pipeline {
             }
         }
 
-        stage('Build Docker Image') {
-            steps { script { imageBuild.build(env.IMAGE_NAME, env.TAG, env.APP_DIR) } }
-        }
-
-        stage('Scan Image') {
-            steps { script { securityScan.trivyImage("${env.IMAGE_NAME}:${env.TAG}") } }
+        stage('Build and Scan Image') {
+            steps {
+                script {
+                    imageBuild.build(env.IMAGE_NAME, env.TAG, env.APP_DIR)
+                    securityScan.trivyImage("${env.IMAGE_NAME}:${env.TAG}")
+                    securityScan.trivyImageGate("${env.IMAGE_NAME}:${env.TAG}")
+                }
+            }
         }
 
         stage('Push to Docker Hub') {
             steps { script { imageBuild.push(env.IMAGE_NAME, env.TAG) } }
         }
 
+        stage('Helm template') {
+            steps {
+                sh 'helm template flask-aws-monitor ./chart -f chart/values-dev.yaml --set image.tag=$TAG | sed "/^# Source:/d" > flask-aws-monitor.yaml'
+            }
+        }
+
         stage('Update GitOps (dev)') {
             steps {
                 script {
                     gitopsUpdate(repo: 'github.com/shaharc20-bit/project1-gitops.git',
-                                 file: 'flask-aws-monitor/dev/values.yaml', tag: env.TAG)
+                                 source: 'flask-aws-monitor.yaml',
+                                 file: 'systems/devops/dev/flask-aws-monitor.yaml', tag: env.TAG)
                 }
             }
         }
@@ -69,7 +78,7 @@ pipeline {
     post {
         always {
             script { imageBuild.cleanup(env.IMAGE_NAME, env.TAG) }
-            sh 'rm -rf gitops-work'
+            sh 'rm -rf gitops-work git-askpass.sh'
         }
     }
 }

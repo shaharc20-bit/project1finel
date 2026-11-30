@@ -3,10 +3,10 @@
 ```
 vars/
   codeQuality.groovy    flake8, hadolint, shellcheck, helmLint
-  securityScan.groovy   bandit, trivyFs, trivyImage
+  securityScan.groovy   bandit, trivyFs, trivyImage (report), trivyImageGate (CRITICAL fails)
   unitTest.groovy       pytest (moto)
   imageBuild.groovy     build, push to Docker Hub, cleanup
-  gitopsUpdate.groovy   set the image tag in a gitops values file and push
+  gitopsUpdate.groovy   copy the rendered manifest (helm template) to systems/<department>/<env>/ in the GitOps repo and push (3 attempts, fails if all rejected)
 Jenkinsfile.shared-lib  the same pipeline as the root Jenkinsfile, written with these steps
 ```
 

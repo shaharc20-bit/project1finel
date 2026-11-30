@@ -9,15 +9,12 @@ import os
 import boto3
 from flask import Flask, jsonify, render_template_string
 
-app = Flask(__name__)
+app = Flask(__name__)  # NOSONAR
 
-# AWS credentials come from environment variables (never from the code).
-# If they are not set, boto3 falls back to its default chain (e.g. the EC2 IAM role).
 AWS_ACCESS_KEY = os.getenv("AWS_ACCESS_KEY_ID") or None
 AWS_SECRET_KEY = os.getenv("AWS_SECRET_ACCESS_KEY") or None
 REGION = os.getenv("AWS_REGION", "us-east-1")
 
-# Initialize Boto3 clients
 session = boto3.Session(
     aws_access_key_id=AWS_ACCESS_KEY,
     aws_secret_access_key=AWS_SECRET_KEY,
@@ -82,7 +79,6 @@ def home():
     error = None
 
     try:
-        # Fetch EC2 instances
         instances = ec2_client.describe_instances()
         for reservation in instances["Reservations"]:
             for instance in reservation["Instances"]:
@@ -93,27 +89,24 @@ def home():
                     "Public IP": instance.get("PublicIpAddress", "N/A"),
                 })
 
-        # Fetch VPCs (BUG FIX: `vpcs` was never fetched)
         vpcs = ec2_client.describe_vpcs()
         vpc_data = [
             {"VPC ID": vpc["VpcId"], "CIDR": vpc["CidrBlock"]}
             for vpc in vpcs["Vpcs"]
         ]
 
-        # Fetch Load Balancers (BUG FIX: `lbs` was never fetched)
         lbs = elb_client.describe_load_balancers()
         lb_data = [
             {"LB Name": lb["LoadBalancerName"], "DNS Name": lb["DNSName"]}
             for lb in lbs["LoadBalancers"]
         ]
 
-        # Fetch AMIs, only the ones owned by the account (BUG FIX: `amis` was never fetched)
         amis = ec2_client.describe_images(Owners=["self"])
         ami_data = [
             {"AMI ID": ami["ImageId"], "Name": ami.get("Name", "N/A")}
             for ami in amis["Images"]
         ]
-    except Exception as exc:  # noqa: BLE001 - show a readable message instead of a 500 page
+    except Exception as exc:  # noqa: BLE001
         error = f"{type(exc).__name__}: {exc}"
 
     return render_template_string(

@@ -53,7 +53,7 @@ stages:
             displayName: shellcheck (Shell)
           - script: |
               if [ "$(MOCK_CHECKS)" = "true" ]; then echo "MOCK: helm lint"; exit 0; fi
-              docker run --rm -v $(Build.SourcesDirectory):/src -w /src alpine/helm:3.16.2 lint helm/flask-app
+              docker run --rm -v $(Build.SourcesDirectory):/src -w /src alpine/helm:3.16.2 lint chart
             displayName: helm lint
 
       - job: SecurityScan
@@ -99,10 +99,15 @@ stages:
           - script: docker build -t $(imageRepo):$(imageTag) -t $(imageRepo):latest $(appDir)
             displayName: docker build
           - script: |
-              if [ "$(MOCK_CHECKS)" = "true" ]; then echo "MOCK: trivy image"; exit 0; fi
+              if [ "$(MOCK_CHECKS)" = "true" ]; then echo "MOCK: trivy image report"; exit 0; fi
               docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest \
                 image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 $(imageRepo):$(imageTag)
-            displayName: trivy image
+            displayName: trivy image (report HIGH and CRITICAL)
+          - script: |
+              if [ "$(MOCK_CHECKS)" = "true" ]; then echo "MOCK: trivy image gate"; exit 0; fi
+              docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest \
+                image --severity CRITICAL --ignore-unfixed --exit-code 1 $(imageRepo):$(imageTag)
+            displayName: trivy image gate (CRITICAL fails the build)
           - script: |
               docker push $(imageRepo):$(imageTag)
               docker push $(imageRepo):latest

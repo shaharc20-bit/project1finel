@@ -5,9 +5,9 @@ image:
   tag: latest
 
 service:
-  type: LoadBalancer   
+  type: LoadBalancer
   port: 5001
-  nodePort: ""      
+  nodePort: ""
 
 ingress:
   enabled: false
@@ -27,6 +27,8 @@ resources:
   requests:
     cpu: 50m
     memory: 64Mi
+    ephemeral-storage: 100Mi
   limits:
     cpu: 250m
     memory: 256Mi
+    ephemeral-storage: 256Mi
