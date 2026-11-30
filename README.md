@@ -42,7 +42,7 @@ git push (merge to main)
 | Parallel Checks | flake8, hadolint, shellcheck, helm lint, bandit, trivy fs, pytest - at the same time |
 | Build and scan image | `docker build -t shaharc20/flask-aws-monitor:<tag> app`, then trivy: report of HIGH + CRITICAL (exit 0), then a **gate**: a CRITICAL finding with a fix fails the build (`--exit-code 1`) and nothing is pushed |
 | Push to Docker Hub | `docker push` with the `dockerhub` credential |
-| Helm template | `helm lint chart`, `helm template flask-aws-monitor-dev ./chart -f chart/values-dev.yaml --set image.tag=<tag>` -> `flask-aws-monitor.yaml` (the release name carries the environment, because all environments of a department share one namespace) |
+| Helm template | `helm lint chart`, `helm template flask-aws-monitor ./chart -f chart/values-dev.yaml --set image.tag=<tag>` -> `flask-aws-monitor.yaml` (the release name is the application name, as in the task) |
 | Push to GitOps repo | copies the manifest to `systems/devops/dev/flask-aws-monitor.yaml`, commits, pushes (3 attempts with a flag: the stage **fails** if every push is rejected) |
 | post | `docker logout`, remove the temporary files |
 

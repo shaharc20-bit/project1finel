@@ -60,7 +60,7 @@ pipeline {
 
         stage('Helm template') {
             steps {
-                sh 'helm template flask-aws-monitor-dev ./chart -f chart/values-dev.yaml --set image.tag=$TAG | sed "/^# Source:/d" > flask-aws-monitor.yaml'
+                sh 'helm template flask-aws-monitor ./chart -f chart/values-dev.yaml --set image.tag=$TAG | sed "/^# Source:/d" > flask-aws-monitor.yaml'
             }
         }
 
