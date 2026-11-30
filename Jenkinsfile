@@ -75,7 +75,7 @@ pipeline {
                 stage('Lint: helm') {
                     steps {
                         script {
-                            check('helm lint', '$RUN -w $WORKSPACE alpine/helm:3.16.2 lint helm/flask-app')
+                            check('helm lint', '$RUN -w $WORKSPACE alpine/helm:3.16.2 lint flask-app')
                         }
                     }
                 }
@@ -103,14 +103,9 @@ pipeline {
             }
         }
 
-        stage('Build image') {
+        stage('Build and scan image') {
             steps {
                 sh 'docker build -t $IMAGE:$TAG app'
-            }
-        }
-
-        stage('Scan image (trivy)') {
-            steps {
                 script {
                     check('trivy image report (HIGH,CRITICAL)', 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache aquasec/trivy:latest image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 $IMAGE:$TAG')
                     check('trivy image gate (CRITICAL, exit-code 1)', 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache aquasec/trivy:latest image --severity CRITICAL --ignore-unfixed --exit-code 1 $IMAGE:$TAG')
@@ -132,8 +127,8 @@ pipeline {
         stage('Helm template') {
             steps {
                 sh '''
-                    helm lint helm/flask-app
-                    helm template flask-app helm/flask-app -f helm/flask-app/values-dev.yaml --set image.tag=$TAG | sed '/^# Source:/d' > $APP_NAME.yaml
+                    helm lint flask-app
+                    helm template flask-app flask-app -f flask-app/values-dev.yaml --set image.tag=$TAG | sed '/^# Source:/d' > $APP_NAME.yaml
                     cat $APP_NAME.yaml
                 '''
             }
