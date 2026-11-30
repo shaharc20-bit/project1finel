@@ -65,7 +65,7 @@ pipeline {
                 stage('Lint: helm') {
                     steps {
                         script {
-                            check('helm lint', '$RUN -w $WORKSPACE alpine/helm:3.16.2 lint flask-app')
+                            check('helm lint', '$RUN -w $WORKSPACE alpine/helm:3.16.2 lint chart')
                         }
                     }
                 }
@@ -117,8 +117,8 @@ pipeline {
         stage('Helm template') {
             steps {
                 sh '''
-                    helm lint flask-app
-                    helm template flask-app flask-app -f flask-app/values-dev.yaml --set image.tag=$TAG | sed '/^# Source:/d' > $APP_NAME.yaml
+                    helm lint chart
+                    helm template $APP_NAME-dev ./chart -f chart/values-dev.yaml --set image.tag=$TAG | sed '/^# Source:/d' > $APP_NAME.yaml
                     cat $APP_NAME.yaml
                 '''
             }
