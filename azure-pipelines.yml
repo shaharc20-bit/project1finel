@@ -53,7 +53,7 @@ stages:
             displayName: shellcheck (Shell)
           - script: |
               if [ "$(MOCK_CHECKS)" = "true" ]; then echo "MOCK: helm lint"; exit 0; fi
-              docker run --rm -v $(Build.SourcesDirectory):/src -w /src alpine/helm:3.16.2 lint helm/flask-app
+              docker run --rm -v $(Build.SourcesDirectory):/src -w /src alpine/helm:3.16.2 lint flask-app
             displayName: helm lint
 
       - job: SecurityScan

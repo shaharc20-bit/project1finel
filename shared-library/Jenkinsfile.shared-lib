@@ -30,7 +30,7 @@ pipeline {
                     steps { script { codeQuality.shellcheck('.') } }
                 }
                 stage('helm lint') {
-                    steps { script { codeQuality.helmLint('helm/flask-app') } }
+                    steps { script { codeQuality.helmLint('flask-app') } }
                 }
                 stage('bandit') {
                     steps { script { securityScan.bandit(env.APP_DIR) } }
@@ -44,13 +44,10 @@ pipeline {
             }
         }
 
-        stage('Build Docker Image') {
-            steps { script { imageBuild.build(env.IMAGE_NAME, env.TAG, env.APP_DIR) } }
-        }
-
-        stage('Scan Image') {
+        stage('Build and Scan Image') {
             steps {
                 script {
+                    imageBuild.build(env.IMAGE_NAME, env.TAG, env.APP_DIR)
                     securityScan.trivyImage("${env.IMAGE_NAME}:${env.TAG}")
                     securityScan.trivyImageGate("${env.IMAGE_NAME}:${env.TAG}")
                 }
@@ -63,7 +60,7 @@ pipeline {
 
         stage('Helm template') {
             steps {
-                sh 'helm template flask-app helm/flask-app -f helm/flask-app/values-dev.yaml --set image.tag=$TAG | sed "/^# Source:/d" > flask-aws-monitor.yaml'
+                sh 'helm template flask-app flask-app -f flask-app/values-dev.yaml --set image.tag=$TAG | sed "/^# Source:/d" > flask-aws-monitor.yaml'
             }
         }
 

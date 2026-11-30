@@ -15,7 +15,7 @@ Jenkins builds the image and hands the result to the **GitOps repo**, and Argo C
 
 ```
 app/                    Flask AWS Monitor (app.py, fixed), Dockerfile, tests, docker-compose.yml  (+ prOne app: one.py)
-helm/flask-app/         Helm chart: Deployment, Service, ConfigMap, optional Ingress, values-dev/qa/prd.yaml, AWS keys from aws-values.yaml (git-ignored)
+flask-app/              Helm chart: Deployment, Service, ConfigMap, optional Ingress, values-dev/qa/prd.yaml, AWS keys from aws-values.yaml (git-ignored)
 Jenkinsfile             CI pipeline: parallel lint + security scan, build, trivy gate, push, helm template, push the manifest to the GitOps repo
 azure-pipelines.yml     Azure DevOps pipeline with the same stages (bonus)
 k8s/                    plain Kubernetes manifests (Section 7)
@@ -40,8 +40,7 @@ git push (merge to main)
 |---|---|
 | Checkout | Image tag = short commit id of this repo |
 | Parallel Checks | flake8, hadolint, shellcheck, helm lint, bandit, trivy fs, pytest - at the same time |
-| Build image | `docker build -t shaharc20/flask-aws-monitor:<tag> app` |
-| Scan image (trivy) | report of HIGH + CRITICAL (exit 0), then a **gate**: a CRITICAL finding with a fix fails the build (`--exit-code 1`) and nothing is pushed |
+| Build and scan image | `docker build -t shaharc20/flask-aws-monitor:<tag> app`, then trivy: report of HIGH + CRITICAL (exit 0), then a **gate**: a CRITICAL finding with a fix fails the build (`--exit-code 1`) and nothing is pushed |
 | Push to Docker Hub | `docker push` with the `dockerhub` credential |
 | Helm template | `helm lint`, `helm template -f values-dev.yaml --set image.tag=<tag>` -> `flask-aws-monitor.yaml` |
 | Push to GitOps repo | copies the manifest to `systems/devops/dev/flask-aws-monitor.yaml`, commits, pushes (3 attempts with a flag: the stage **fails** if every push is rejected) |
@@ -85,7 +84,7 @@ AWS_REGION=us-east-1 python app.py # http://localhost:5001  (AWS keys from the e
 | 5 Jenkins (parallel lint + scan, build, push) | `Jenkinsfile` (`feature/jenkins-ci`) |
 | 5.1 Azure DevOps (bonus) | `azure-pipelines.yml` (`feature/azure-pipeline`) |
 | 7 Kubernetes | `k8s/` (`feature/k8s-manifests`) |
-| Helm | `helm/flask-app/` (`feature/helm-chart`) |
+| Helm | `flask-app/` (`feature/helm-chart`) |
 | 8 Argo CD, ApplicationSets, dev/qa/prd | repo **project1-gitops** |
 | Shared libraries (optional) | `shared-library/` (`feature/shared-library`) |
 
