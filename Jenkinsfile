@@ -118,7 +118,7 @@ pipeline {
             steps {
                 sh '''
                     helm lint chart
-                    helm template $APP_NAME-dev ./chart -f chart/values-dev.yaml --set image.tag=$TAG | sed '/^# Source:/d' > $APP_NAME.yaml
+                    helm template $APP_NAME ./chart -f chart/values-dev.yaml --set image.tag=$TAG | sed '/^# Source:/d' > $APP_NAME.yaml
                     cat $APP_NAME.yaml
                 '''
             }

@@ -40,5 +40,5 @@ Without a cluster: `helm template flask-monitor ./chart` prints the manifests.
 
 Render an environment (the same command Jenkins runs for dev):
 ```bash
-helm template flask-aws-monitor-qa ./chart -f chart/values-qa.yaml --set image.tag=<tag> > flask-aws-monitor.yaml
+helm template flask-aws-monitor ./chart -f chart/values-qa.yaml --set image.tag=<tag> > flask-aws-monitor.yaml
 ```
