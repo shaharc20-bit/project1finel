@@ -95,7 +95,7 @@ pipeline {
 
         stage('Build and scan image') {
             steps {
-                sh 'docker build -t $IMAGE:$TAG app'
+                sh 'docker build --pull -t $IMAGE:$TAG app'
                 script {
                     check('trivy image report (HIGH,CRITICAL)', 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache aquasec/trivy:latest image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 $IMAGE:$TAG')
                     check('trivy image gate (CRITICAL, exit-code 1)', 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache aquasec/trivy:latest image --severity CRITICAL --ignore-unfixed --exit-code 1 $IMAGE:$TAG')
