@@ -20,7 +20,6 @@ Jenkinsfile             CI pipeline: parallel lint + security scan, build, trivy
 azure-pipelines.yml     Azure DevOps pipeline with the same stages (bonus)
 k8s/                    plain Kubernetes manifests (Section 7)
 shared-library/         Jenkins shared library (vars/), optional
-docs/evidence/          logs and screenshots that show every part working
 ```
 
 Every folder has its own `README.md`: what is implemented, what is missing, how to run it.
@@ -96,4 +95,3 @@ AWS_REGION=us-east-1 python app.py # http://localhost:5001  (AWS keys from the e
 ## Blockers and notes
 
 - The VPC `vpc-044604d0bfb707142` of the exam exists only in the instructor's account (see the `builder/` README in project1-terraform).
-- Proof that everything runs: `docs/evidence/`.
