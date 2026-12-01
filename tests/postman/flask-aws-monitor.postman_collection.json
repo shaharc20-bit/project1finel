@@ -1,0 +1,40 @@
+{
+  "info": {
+    "name": "flask-aws-monitor-tests",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:5001" }
+  ],
+  "item": [
+    {
+      "name": "health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": ["{{base_url}}"],
+          "path": ["health"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"health is ok\", function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.status).to.eql(\"ok\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
