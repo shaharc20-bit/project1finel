@@ -101,6 +101,27 @@ pipeline {
                     check('trivy image gate (CRITICAL, exit-code 1)', 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache aquasec/trivy:latest image --severity CRITICAL --ignore-unfixed --exit-code 1 $IMAGE:$TAG')
                 }
             }
+
+        }
+        stage('API tests (Postman)') {
+            steps {
+                script {
+                    check('postman newman', '''
+                        docker network create api-test-net
+                        docker run -d --name api-test --network api-test-net $IMAGE:$TAG
+                        for i in $(seq 1 20); do
+                            docker run --rm --network api-test-net curlimages/curl -sf http://api-test:5001/health && break
+                            sleep 2
+                        done
+                        docker run --rm --network api-test-net --volumes-from jenkins -w $WORKSPACE postman/newman run tests/postman/flask-aws-monitor.postman_collection.json --env-var base_url=http://api-test:5001
+                    ''')
+                }
+            }
+            post {
+                always {
+                    sh 'docker rm -f api-test || true; docker network rm api-test-net || true'
+                }
+            }
         }
 
         stage('Push to Docker Hub') {
